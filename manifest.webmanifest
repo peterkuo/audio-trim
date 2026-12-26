@@ -1,6 +1,7 @@
 {
-  "name": "audio-trim",
+  "name": "Local Audio Trimmer",
   "short_name": "audio-trim",
+  "description": "Private, zero-upload waveform audio trimmer and ringtone exporter.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

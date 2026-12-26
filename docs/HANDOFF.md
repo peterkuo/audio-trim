@@ -1,41 +1,79 @@
 # audio-trim 接手紀錄
 
+> 狀態：**已完成本機交付與驗收（`v001 · Beta`），待 GH 發布員統一建倉發布**
+> 日期：2026-12-26（Asia/Taipei）
+
+## 目前狀態與 GH 單線解耦交接
+
+- **版號**：`v001 · Beta`（`version.js` 維持標準 `const RELEASE = 'v001';`，頁首顯示 `v001 · Beta by TaiOne`）。
+- **本機狀態**：已完成高品質 80/20 MVP 實作、專屬波形雙手柄圖示、單檔 `offline.html` 建置、完整自動化驗收與乾淨本機 `git commit`。
+- **GH 發布狀態**：依新 App 首發 GH 單線解耦原則，**未執行** `gh repo create`、`git push`、Pages 啟用、`publish-app.mjs --publish` 或 `directory-queue`。待常駐窗口「**GH 發布員**」單線排隊接手：
+  - 預定 Repo：`peterkuo/audio-trim`（public，branch: `main`，Pages source: `main` root）
+  - 預定正式網址：`https://peterkuo.github.io/audio-trim/`
+  - 公開目錄名稱：`tools/directory-names.json` 已填齊 18 語系並通過 `validateDirectoryNames` 驗證（不加硬地區 `data-region` 標記，屬通用型工具）。
+  - `webApps` 公開清單同步：待 GH 發布員建倉、推送、驗收 Pages 後投遞 `directory-queue`。
+
+## 產品定位與核心賣點
+
+- **定位**：純本機 Web Audio API 波形剪輯器與鈴聲製作器（零上傳保護私人錄音）。
+- **一句介紹草稿**：拖放音檔即剪、雙手柄精準至 0.1 秒、淡入淡出與峰值正規化，一鍵純本機匯出標準 WAV（零上傳、離線可用）。
+- **已實作核心功能**：
+  - 拖放或選檔載入 `MP3 / WAV / M4A / OGG`（亦相容 `.aac/.flac/.webm` 瀏覽器可解碼格式）
+  - 內建純 JS 合成 8.0 秒溫暖和弦範例音訊（首屏 1 秒可用、不依賴外部音檔或 `OfflineAudioContext`）
+  - HiDPI Canvas 高清晰波形圖，即時呈現選區、淡入／淡出曲線、正規化放大預覽與 −0.3 dBFS 參考線
+  - 雙手柄拖曳選取起訖時間（精準至 0.1 秒、44px 觸控熱區、`setPointerCapture`、支援平移選區及鍵盤方向鍵微調）
+  - 起點／終點 `−0.1 / +0.1` 步進與手動輸入（支援秒數或 `MM:SS.d`）
+  - 選區試聽與循環播放（`Space` 播放／停止、即時赭紅播放頭）
+  - 淡入／淡出秒數滑桿（上限自動限制為選區長度一半）＋峰值正規化開關（目標 −0.3 dBFS，靜音區間安全不爆音）
+  - 純本機 16-bit PCM RIFF/WAVE 編碼器與一鍵匯出（檔名自動消毒）
+  - R053 分享二分：純個人工具，分享鈕收進「？」說明頁頂端（僅分享固定公開網址，絕不含音檔）
+  - 全站許願箱連結：保留於「？」說明頁底部（`https://peterkuo.github.io/webApps/feedback/?app=audio-trim&v=v001&lang=...`），離線單檔保留且僅放行該精確前綴
+  - `canApplyUpdate()` 保護已載入私人音檔的使用者，避免手動檢查更新時誤重載遺失編輯狀態
+
 ## 施工前查核與適用條件
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **查核日期**：2026-12-26（全自動授權開工）
+- **已檢視規範**：`C:\projects\webApp\AGENTS.md`、`webapp-kit/AGENTS.md`、`webapp-kit/publishing.md`、`webapp-kit/docs/TASTE.md`
+- **目標裝置**：全裝置（桌面 1280×800、手機直向 390×844、手機橫向 844×390、平板）
+- **硬體權限**：無（純本機檔案選擇與 Web Audio API，不請求麥克風／鏡頭）
+- **Beta 暫緩項目（轉正前補齊）**：
+  - 16 個非中英語系的 `audio-trim` 專屬 UI 字串目前以英文安全回退（通用介面與 `tools/directory-names.json` 均已齊備 18 語）。
+  - Beta 轉正前須執行 5 角色黑盒假人驗貨（Persona QA）並補實機 Safari/Chrome iOS/Android 音檔解碼與下載驗證。
 
-## 預覽編號
+## 檔案分工、資料保存、版本與快取機制
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- `index.html` / `style.css`：主畫面與「？」說明頁、無印風暖紙白／墨綠／赭紅低彩度實體工具樣式。
+- `audio-dsp.js`：純計算 DSP 與 16-bit PCM WAV 編碼模組（同時相容瀏覽器與 Node 單元測試）。
+- `app.js`：UI 控制器、HiDPI Canvas 繪圖、Pointer 雙手柄拖曳、播放、匯出、R053 分享、生命週期資源回收。
+- `locales.js`：18 語系完整 key 結構（通用鍵 18 語、`audio-trim` 專屬鍵 `zh-TW` / `en` + 英文回退）。
+- `site.js` / `download.js` / `versions.js` / `sw.js`：雙快取隔離（瀏覽器自動查版 vs 主畫面手動更新）、GoatCounter 統計隔離、離線下載與歷史版本框架。
+- `localStorage`：僅保存語言偏好（`audio-trim.language`）與非音訊開關（`audio-trim.prefs`: `loop`, `normalize`），全程 `try/catch` 容錯；音檔僅存於記憶體。
+- `offline.html`：由 `node tools/offline.mjs` 產生，內嵌 CSS 與核心腳本，不含統計與更新腳本，保留 `#feedback` 連結。
+- `icons/app-180.png`, `app-192.png`, `app-512.png`：由 `tools/icons.mjs` 以 2×2 超採樣繪製的專屬波形雙手柄圖示。
 
-## 歷史版本
+## 測試結果與未驗證項目
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- **已通過（2026-12-26）**：
+  - `node tools/prepare-preview.mjs`：`Preview v001` 成功產生 `offline.html`
+  - `node --test tools/verify.mjs`：20/20 PASS（含 18 語、`directory-names.json`、離線單檔與 CSP/歷史建置檢查、GoatCounter 隔離、孤兒控件檢查、DSP 與 WAV Header 單元測試）
+  - `node ../webapp-kit/tools/stability-lint.mjs audio-trim`：`0 error(s), 0 warn(s)`
+  - `node ../webapp-kit/tools/stability-smoke.mjs audio-trim`：`5/5 gates PASS`（`clean-load`, `corrupt-storage`, `viewports-overflow`, `offline-mode`, `rapid-clicks`）
+  - 無頭瀏覽器深度 DOM QA（桌面 1280×800、手機 390×844、`de`/`ar` RTL、`file://` `offline.html`）：0 `console.error` / `pageerror`、0 水平溢位、0 Hit-Test 遮擋、0 過小觸控按鈕（≥ 44px）、選區微調／Fade／Normalize／Loop／WAV 匯出與 R053 分享對話框全正常。
+- **待實機驗證**：
+  - iOS Safari / Android Chrome 實體手機匯入 M4A / OGG / MP3 解碼與 WAV 下載體驗、主畫面安裝與安全區視覺、螢幕閱讀器朗讀。
+- **待 GH 發布員執行**：
+  - GitHub 建倉、推送、Pages 部署與正式站驗收、`webApps` 公開目錄收錄與 Sitemap 更新、GoatCounter 線上計數核實。
 
-## 正式站瀏覽統計
+## 本機預覽、測試與發布指令
 
-- 使用 taione 的 GoatCounter，限定正式站 /audio-trim/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+```sh
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node tools/preview.mjs
+node ../webapp-kit/tools/stability-lint.mjs audio-trim
+node ../webapp-kit/tools/stability-smoke.mjs audio-trim
+```
 
 ## 共用測試清單
 
-依 webapp-kit 的 publishing.md 把 audio-trim 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- 已透過 `node ../webapp-kit/tools/catalog.mjs --add audio-trim` 登記 Local 清單（實際狀態以完成訊息為準）。

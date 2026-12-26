@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const DSP = createRequire(import.meta.url)('../audio-dsp.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -40,7 +41,7 @@ test('one portable file with same version and full license', () => {
   assert.ok(html.includes(read('version.js').trim()));
   const stripped = html.replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '');
   assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
-  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+&amp;lang=en"/);
+  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=audio-trim&amp;v=v\d+&amp;lang=en"/);
   assert.doesNotMatch(read('style.css'),/@import\b|url\(/i);
   assert.match(read('index.html'), /href="\.\/offline.html" download=/);
 });
@@ -155,7 +156,7 @@ test('only a click checks for updates and work in progress prevents a reload', a
       port.postMessage(10);
     }};
     const navigator = {standalone:true,serviceWorker:{controller:active,register:async () => ({}), ready:Promise.resolve({active})}};
-    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', count:busy ? 1 : 0,
+    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', hasUserAudio:() => busy,
       matchLanguage:() => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
       location:{protocol:'https:', search:'', reload:() => reloads++}});
     assert.equal(hint.dataset.text,'updates');
@@ -344,4 +345,62 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('audio DSP: demo synthesis, selection clamp, fades, normalize, silence safety, and WAV header', () => {
+  const demo = DSP.synthesizeDemoPcm(44100);
+  assert.equal(demo.channels.length, 2);
+  assert.equal(demo.duration, 8.0);
+  assert.equal(demo.channels[0].length, 44100 * 8);
+
+  const bounds = DSP.getSelectionBounds(8.0, 7.95, 7.95);
+  assert.equal(bounds.start, 7.9);
+  assert.equal(bounds.end, 8.0);
+  assert.ok(bounds.length >= DSP.MIN_SELECTION_SEC);
+
+  const fades = DSP.clampFades(2.0, 5.0, 1.5);
+  assert.equal(fades.fadeIn, 1.0);
+  assert.equal(fades.fadeOut, 1.0);
+
+  const bins = DSP.buildWaveformBins(demo.channels, 128);
+  assert.equal(bins.mins.length, 128);
+  assert.equal(bins.maxs.length, 128);
+  assert.ok(bins.peak > 0.4 && bins.peak <= 0.65);
+
+  const processed = DSP.applyProcessing(demo.channels, 44100, {
+    startSec: 1.0,
+    endSec: 3.5,
+    normalize: true,
+    fadeInSec: 0.2,
+    fadeOutSec: 0.3
+  });
+  assert.equal(processed.channels[0].length, Math.round(2.5 * 44100));
+  assert.ok(processed.normGain > 1.2);
+  assert.equal(processed.channels[0][0], 0);
+  let outPeak = 0;
+  for (const s of processed.channels[0]) outPeak = Math.max(outPeak, Math.abs(s));
+  assert.ok(outPeak > 0.6 && outPeak <= 1.0);
+
+  const silent = [new Float32Array(4410)];
+  const silentStats = DSP.computeRangePeak(silent, 44100, 0, 0.1);
+  assert.equal(silentStats.canNormalize, false);
+  assert.equal(silentStats.gain, 1);
+
+  const wav = DSP.encodeWav(processed.channels, 44100);
+  const view = new DataView(wav);
+  const ascii = (o, n) => String.fromCharCode(...new Uint8Array(wav, o, n));
+  assert.equal(ascii(0, 4), 'RIFF');
+  assert.equal(ascii(8, 4), 'WAVE');
+  assert.equal(ascii(12, 4), 'fmt ');
+  assert.equal(view.getUint16(20, true), 1); // PCM
+  assert.equal(view.getUint16(22, true), 2); // Stereo
+  assert.equal(view.getUint32(24, true), 44100);
+  assert.equal(view.getUint16(34, true), 16); // 16-bit
+  assert.equal(ascii(36, 4), 'data');
+  assert.equal(wav.byteLength, 44 + processed.channels[0].length * 2 * 2);
+
+  assert.equal(DSP.formatTime(65.4), '01:05.4');
+  assert.equal(DSP.parseTimeInput('1:05.4', 120), 65.4);
+  assert.equal(DSP.parseTimeInput('12.34', 120), 12.3);
+  assert.equal(DSP.safeFileName('my:weird/note?.m4a'), 'my_weird_note-trim.wav');
 });

@@ -5,103 +5,958 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="audio-trim — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="audio-trim — pure local Web Audio waveform trimmer and ringtone exporter. Zero upload, offline ready.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="audio-trim">
-  <meta property="og:description" content="audio-trim — a simple offline counter for phones, tablets and desktops.">
-  <title>audio-trim</title>
+  <meta property="og:title" content="audio-trim · Local Audio Trimmer">
+  <meta property="og:description" content="Trim MP3, WAV, M4A, or OGG with dual waveform handles, fade in/out, peak normalize, and instant WAV export — 100% locally in your browser.">
+  <title>audio-trim · Local Audio Trimmer</title>
   <meta name="robots" content="noindex">
   <style>
-:root { --bg:#f5f3ec; --surface:#fffef9; --ink:#2c382f; --accent:#345747; --line:#e5e5dc; --radius:12px; --tap-min:44px; font: 100%/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink) }
-* { box-sizing:border-box }
-/* Keep the backdrop full-bleed and the header below the upper blur. */
-:root { --top-gap: 40px }
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efeee6;
+  --ink: #232d27;
+  --soft: #59635c;
+  --accent: #345747;
+  --accent-hover: #294639;
+  --accent-soft: #3457471a;
+  --handle: #b84a32;
+  --line: #dcdbd2;
+  --line-strong: #c6c5ba;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px,6svh,72px) }
+  :root { --top-gap: clamp(28px, 3.8svh, 48px); }
 }
-@media (max-height: 500px) {
-  :root { --top-gap: 28px }
+@media (max-height: 520px) {
+  :root { --top-gap: 28px; }
 }
-body { margin:0; padding:calc(env(safe-area-inset-top,0px) + var(--top-gap)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); min-height:100vh; min-height:100dvh; display:grid; justify-items:center }
-main { width:min(100%,44rem); min-width:0; display:grid; grid-template-rows:auto 1fr auto auto; gap:clamp(10px,2vh,24px) }
-header,form,section { display:flex; gap:10px; align-items:center; justify-content:space-between }
-strong { overflow-wrap:anywhere }
-header small { margin-inline-end:auto }
-button,select,#offline { min-width:44px; min-height:46px; font:inherit; border:0; border-radius:12px; background:#e5e5dc; color:inherit; padding:8px; cursor:pointer; touch-action:manipulation }
-select { max-width:35%; font-size:1rem }
-#language { min-width:max(7.4rem,112px); max-width:none; white-space:nowrap }
-button:active { filter:brightness(.88) }
-:focus-visible { outline:3px solid #246454; outline-offset:2px }
-output { place-self:center; font:500 clamp(2rem,14vmin,7rem)/1.2 system-ui; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; max-width:100% }
-section button { flex:1; font-size:2.5rem; min-height:clamp(64px,17vh,160px) }
-#add { background:#345747; color:white }
-dialog { color:inherit; width:min(92vw,28rem); max-height:86dvh; overflow:auto; border:0; border-radius:18px; background:#fffef9; padding:20px }
-dialog::backdrop { background:#262d294d }
-h2 { margin:0 }
-h3 { margin-bottom:.25rem }
-p { margin-top:.25rem }
-#offline { display:block; margin-top:1rem; text-align:center }
-footer { border-top:1px solid #d3d3c9; margin-top:1.5rem; padding-top:1rem; font-size:.92rem }
-.footer-links { display:flex; flex-direction:column; align-items:flex-start; gap:.25rem }
-.footer-links a { min-height:44px; display:inline-flex; align-items:center }
-footer a,summary { color:#345747; cursor:pointer }
-pre { white-space:pre-wrap; overflow-wrap:anywhere }
 
-#update[hidden] { display: none }
-#update { max-width:100%; padding:8px 12px; border-radius:10px; background:#e5e5dc; overflow-wrap:anywhere }
-#update:disabled { opacity:.6 }
-#updateStatus:not(:empty) { display:block; margin-block:6px; font-size:.94rem }
-#offline { overflow-wrap:anywhere }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
-/* Keep the release chooser inside Help. Allow long labels and large text. */
-#versions { margin-block:1rem; border-block:1px solid var(--line,#d3d3c9); overflow-wrap:anywhere }
-#versions summary { display:list-item; margin:0; padding-block:12px; min-height:46px; font-weight:600; cursor:pointer }
-#versions[open] { padding-bottom:10px }
-#versions p { margin:6px 0 12px; font-size:.94rem; line-height:1.5 }
-.current-version { font-weight:600 }
-#pastVersions { list-style:none; padding:0; margin:0 }
-#pastVersions li { display:flex; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--line,#d3d3c9); flex-wrap:wrap }
-#pastVersions div { flex:1 0 6rem; font-weight:600; font-variant-numeric:tabular-nums }
-#pastVersions time { display:block; font-weight:400; font-size:.85rem; color:var(--soft,inherit) }
-#pastVersions a,#allVersions { display:flex; align-items:center; justify-content:center; font:inherit; color:inherit; background:var(--line,#e5e5dc); text-decoration:none; padding:8px 12px; border-radius:12px; min-width:48px; min-height:44px; text-align:center; touch-action:manipulation }
-#pastVersions span { display:flex; flex-wrap:wrap; gap:6px; flex:2 0 max-content; max-width:100% }
-#pastVersions a { flex:1 0 auto; min-width:4rem; max-width:100%; overflow-wrap:break-word }
-#allVersions { width:100%; margin-top:4px; cursor:pointer }
-#versions [hidden] { display:none }
-#versions :focus-visible { outline:2px solid currentColor; outline-offset:-2px }
-#pastVersions a:active { opacity:.72 }
-#toast { position:fixed; inset:auto auto calc(env(safe-area-inset-bottom,0px) + 18px) 50%; transform:translateX(-50%); margin:0; padding:10px 16px; border:0; border-radius:999px; background:var(--ink); color:var(--surface); font-size:.94rem; max-width:min(92vw,24rem); text-align:center; box-shadow:0 6px 20px #0003; pointer-events:none; opacity:0; transition:opacity .18s ease }
-#toast:popover-open, #toast.show { opacity:1 }
+body {
+  margin: 0;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(14px, env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+.shell {
+  width: min(100%, 54rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Header: minimalist pure-text brand + version/byline */
+.topbar {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+}
+.brand-line strong {
+  font-size: 1.15rem;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.meta-inline {
+  font-size: 0.85rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-alt);
+  padding: 8px 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+button:hover:not(:disabled), #offline:hover {
+  border-color: var(--line-strong);
+  background: #e7e6dc;
+}
+button:active:not(:disabled) {
+  filter: brightness(0.92);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.icon-btn {
+  width: var(--tap-min);
+  padding: 0;
+  font-weight: 600;
+}
+#language {
+  min-width: max(7.2rem, 112px);
+  max-width: min(14rem, 48vw);
+  font-size: 0.94rem;
+  background: var(--surface);
+  justify-content: flex-start;
+  padding-inline: 10px;
+}
+:focus-visible {
+  outline: 3px solid #246454;
+  outline-offset: 2px;
+}
+
+/* Source strip */
+.source-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+}
+.source-info {
+  min-width: 0;
+  flex: 1 1 12rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.source-name {
+  font-weight: 600;
+  font-size: 0.96rem;
+  overflow-wrap: anywhere;
+}
+.source-meta {
+  font-size: 0.82rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.source-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btn-subtle {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  font-weight: 500;
+}
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--soft);
+}
+.btn-block { width: 100%; }
+
+/* Waveform editing stage */
+.wave-stage {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 12px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wave-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.wave-hint {
+  font-size: 0.84rem;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.88rem;
+  min-height: 36px;
+  min-width: var(--tap-min);
+  padding: 4px 8px;
+}
+.link-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.wave-wrap {
+  position: relative;
+  height: clamp(148px, 24vh, 206px);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #faf9f3;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+#waveform {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  cursor: crosshair;
+}
+.sel-box {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-top: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  background: transparent;
+  pointer-events: auto;
+  cursor: grab;
+  z-index: 1;
+}
+.sel-box:active { cursor: grabbing; }
+
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--handle);
+  pointer-events: none;
+  z-index: 3;
+  transform: translateX(-1px);
+}
+
+/* Dual draggable handles with 44px touch target */
+.handle {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  z-index: 4;
+  touch-action: none;
+}
+.handle:hover:not(:disabled), .handle:active:not(:disabled) {
+  background: transparent;
+  filter: none;
+}
+.handle::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 50%;
+  width: 3px;
+  transform: translateX(-50%);
+  background: var(--handle);
+  border-radius: 2px;
+}
+.handle-grip {
+  position: absolute;
+  left: 50%;
+  width: 18px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--handle);
+  border: 2px solid var(--surface);
+  box-shadow: 0 2px 6px #232d2730;
+  transform: translateX(-50%);
+}
+.handle-start .handle-grip { top: 4px; }
+.handle-end .handle-grip { bottom: 4px; }
+.handle-grip::after {
+  content: "";
+  position: absolute;
+  inset: 7px 6px;
+  border-inline: 1.5px solid #fffef9cc;
+}
+.handle:focus-visible {
+  outline: 3px solid #246454;
+  outline-offset: -4px;
+}
+
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: 12px;
+  background: #345747e6;
+  color: #fffef9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 1.05rem;
+  text-align: center;
+  padding: 16px;
+  pointer-events: none;
+}
+
+.ruler {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  padding-inline: 2px;
+}
+
+/* Precision time readouts */
+.readouts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.metric-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--soft);
+  letter-spacing: 0.02em;
+}
+.metric-duration {
+  align-items: center;
+  justify-content: center;
+  min-width: 7.4rem;
+  background: var(--surface-alt);
+}
+.duration-out {
+  font-size: 1.28rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.step-btn {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  background: var(--surface-alt);
+  flex: 0 0 auto;
+}
+.time-input {
+  width: 100%;
+  min-width: 4.8rem;
+  height: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #faf9f3;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 6px;
+}
+
+/* Fade In/Out + Normalize */
+.effects-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.effect-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+.effect-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.effect-top label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.effect-top output {
+  font-size: 0.88rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+input[type="range"] {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.effect-toggle {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.toggle-text label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.norm-detail {
+  font-size: 0.78rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--line-strong);
+  border: 0;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px #0003;
+  transition: transform 0.16s ease;
+}
+.switch:checked {
+  background: var(--accent);
+}
+.switch:checked::after {
+  transform: translateX(20px);
+}
+
+/* Primary Transport & Export */
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: stretch;
+  justify-content: space-between;
+}
+.transport-left {
+  display: flex;
+  gap: 10px;
+  flex: 1 1 16rem;
+}
+.btn-play {
+  flex: 1 1 auto;
+  min-height: 52px;
+  font-weight: 600;
+  font-size: 1rem;
+  background: var(--surface);
+  border-color: var(--line-strong);
+  padding-inline: 18px;
+}
+.btn-play.playing {
+  border-color: var(--handle);
+  color: var(--handle);
+  background: #b84a320f;
+}
+.btn-toggle {
+  min-height: 52px;
+  padding-inline: 14px;
+  background: var(--surface);
+  color: var(--soft);
+  font-weight: 500;
+}
+.btn-toggle[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.btn-export {
+  flex: 1 1 12rem;
+  min-height: 52px;
+  font-size: 1rem;
+  font-weight: 600;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fffef9;
+  padding-inline: 22px;
+}
+.btn-export:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.privacy-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--soft);
+  text-align: center;
+  padding-top: 2px;
+}
+.peak-note {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 29rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop {
+  background: #232d2754;
+}
+.dialog-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+h2 { margin: 0; font-size: 1.2rem; }
+h3 { margin: 1.1rem 0 0.25rem; font-size: 0.98rem; }
+p { margin: 0.25rem 0 0.6rem; font-size: 0.94rem; }
+.dialog-sub {
+  font-size: 0.84rem;
+  color: var(--soft);
+}
+.share-box {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.share-box .dialog-sub {
+  margin: 6px 0 0;
+  text-align: center;
+}
+#offline {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-top: 0.8rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  margin-top: 0.6rem;
+  overflow-wrap: anywhere;
+}
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.92rem;
+}
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--soft); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-alt);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#allVersions { width: 100%; margin-top: 6px; }
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.4rem;
+  padding-top: 0.9rem;
+  font-size: 0.9rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 26rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; }
+
+/* Responsive adjustments */
+@media (max-width: 720px) {
+  .readouts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metric-duration {
+    grid-column: 1 / -1;
+    order: -1;
+    flex-direction: row;
+    justify-content: space-between;
+    padding-block: 8px;
+  }
+  .effects-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .effect-toggle {
+    grid-column: 1 / -1;
+  }
+  .transport {
+    flex-direction: column;
+  }
+  .transport-left {
+    flex: none;
+    width: 100%;
+  }
+  .btn-export {
+    flex: none;
+    width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .topbar { gap: 8px; }
+  #language { min-width: 6.2rem; max-width: 38vw; padding-inline: 8px; font-size: 0.88rem; }
+  .wave-stage { padding: 10px 16px 8px; }
+  .wave-wrap { height: 152px; }
+  .source-bar { padding: 8px 12px; gap: 8px; }
+  .source-actions { width: 100%; }
+  .source-actions button { flex: 1 1 auto; }
+  .metric-card { padding: 8px 8px; gap: 4px; }
+  .stepper { gap: 2px; }
+  .time-input { min-width: 3.6rem; font-size: 0.9rem; padding-inline: 2px; }
+  .effect-card { padding: 8px 12px; gap: 6px; }
+  .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .effects-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">audio-trim</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-line">
+        <strong dir="ltr">audio-trim</strong>
+        <span class="meta-inline" dir="ltr"><small id="version"></small> <span class="byline">by TaiOne</span></span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <section class="source-bar" aria-label="Audio source">
+      <input id="fileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.webm" hidden>
+      <div class="source-info">
+        <span id="sourceName" class="source-name" data-text="demoBadge">Built-in demo chime</span>
+        <span id="sourceMeta" class="source-meta" dir="ltr">44.1 kHz · Stereo · 00:08.0</span>
+      </div>
+      <div class="source-actions">
+        <button id="openBtn" type="button" class="btn-subtle">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span data-text="openFile">Open audio</span>
+        </button>
+        <button id="demoBtn" type="button" class="btn-ghost" data-text="loadDemo">Demo</button>
+      </div>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <section id="stage" class="wave-stage" aria-label="Waveform editor">
+      <div class="wave-header">
+        <span class="wave-hint" data-text="dropHint">Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally</span>
+        <button id="resetBtn" type="button" class="link-btn" data-text="resetRange">Full range</button>
+      </div>
+      <div id="waveWrap" class="wave-wrap" dir="ltr">
+        <canvas id="waveform" aria-hidden="true"></canvas>
+        <div id="playhead" class="playhead" hidden aria-hidden="true"></div>
+        <div id="selBox" class="sel-box" aria-hidden="true"></div>
+        <button id="startHandle" type="button" class="handle handle-start" role="slider" aria-label="Trim start handle" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
+          <span class="handle-grip" aria-hidden="true"></span>
+        </button>
+        <button id="endHandle" type="button" class="handle handle-end" role="slider" aria-label="Trim end handle" aria-valuemin="0" aria-valuemax="8" aria-valuenow="8">
+          <span class="handle-grip" aria-hidden="true"></span>
+        </button>
+        <div id="dropOverlay" class="drop-overlay" hidden>
+          <span data-text="dropActive">Drop audio file to load locally</span>
+        </div>
+      </div>
+      <div class="ruler" dir="ltr" aria-hidden="true">
+        <span id="ruler0">00:00.0</span>
+        <span id="ruler1">00:02.0</span>
+        <span id="ruler2">00:04.0</span>
+        <span id="ruler3">00:06.0</span>
+        <span id="ruler4">00:08.0</span>
+      </div>
+    </section>
+
+    <section class="readouts" aria-label="Selection timing">
+      <div class="metric-card">
+        <label class="metric-label" for="startInput" data-text="startLabel">In</label>
+        <div class="stepper" dir="ltr">
+          <button id="startDec" type="button" class="step-btn" aria-label="Move start earlier by 0.1s">−</button>
+          <input id="startInput" class="time-input" type="text" inputmode="decimal" value="00:00.0" aria-label="Start time in seconds" autocomplete="off" spellcheck="false">
+          <button id="startInc" type="button" class="step-btn" aria-label="Move start later by 0.1s">+</button>
+        </div>
+      </div>
+      <div class="metric-card metric-duration">
+        <span class="metric-label" data-text="durationLabel">Length</span>
+        <output id="selLength" class="duration-out" dir="ltr">00:08.0</output>
+      </div>
+      <div class="metric-card">
+        <label class="metric-label" for="endInput" data-text="endLabel">Out</label>
+        <div class="stepper" dir="ltr">
+          <button id="endDec" type="button" class="step-btn" aria-label="Move end earlier by 0.1s">−</button>
+          <input id="endInput" class="time-input" type="text" inputmode="decimal" value="00:08.0" aria-label="End time in seconds" autocomplete="off" spellcheck="false">
+          <button id="endInc" type="button" class="step-btn" aria-label="Move end later by 0.1s">+</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="effects-grid" aria-label="Fade and loudness">
+      <div class="effect-card">
+        <div class="effect-top">
+          <label for="fadeIn" data-text="fadeIn">Fade in</label>
+          <output id="fadeInVal" dir="ltr">0.0 s</output>
+        </div>
+        <input id="fadeIn" type="range" min="0" max="4" step="0.1" value="0">
+      </div>
+      <div class="effect-card">
+        <div class="effect-top">
+          <label for="fadeOut" data-text="fadeOut">Fade out</label>
+          <output id="fadeOutVal" dir="ltr">0.0 s</output>
+        </div>
+        <input id="fadeOut" type="range" min="0" max="4" step="0.1" value="0">
+      </div>
+      <div class="effect-card effect-toggle">
+        <div class="toggle-text">
+          <label for="normalizeToggle" data-text="normalize">Normalize peak</label>
+          <small id="normGainLabel" class="norm-detail" dir="ltr">−0.3 dBFS</small>
+        </div>
+        <input id="normalizeToggle" class="switch" type="checkbox" role="switch">
+      </div>
+    </section>
+
+    <section class="transport" aria-label="Playback and export">
+      <div class="transport-left">
+        <button id="playBtn" type="button" class="btn-play">
+          <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M7 5.5v13a1 1 0 0 0 1.54.84l10.2-6.5a1 1 0 0 0 0-1.68L8.54 4.66A1 1 0 0 0 7 5.5z"/>
+          </svg>
+          <svg id="stopIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" hidden aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" rx="2"/>
+          </svg>
+          <span id="playText" data-text="play">Play selection</span>
+        </button>
+        <button id="loopBtn" type="button" class="btn-toggle" aria-pressed="false">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="17 2 21 6 17 10"/>
+            <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+            <polyline points="7 22 3 18 7 14"/>
+            <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+          </svg>
+          <span data-text="loop">Loop</span>
+        </button>
+      </div>
+      <button id="exportBtn" type="button" class="btn-export">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span data-text="exportWav">Export WAV</span>
+      </button>
+    </section>
+
+    <div class="privacy-line">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+      <span data-text="privacyNote">Zero upload · stays on this device</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span id="peakNote" class="peak-note" dir="ltr">Peak −4.7 dBFS</span>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+
+    <div class="share-box">
+      <button id="shareBtn" type="button" class="btn-subtle btn-block">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+        </svg>
+        <span data-text="shareTool">Share tool link</span>
+      </button>
+      <p class="dialog-sub" data-text="shareHint">Copies the public link only. Your audio files stay on this device.</p>
+    </div>
+
+    <h3 data-text="usageTitle">How it works</h3>
+    <p data-text="usageBody"></p>
+    <p class="dialog-sub" data-text="shortcutsHint"></p>
+
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=audio-trim&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=audio-trim&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
 Copyright (c) 2026 TaiOne
@@ -133,6 +988,8 @@ const RELEASE = 'v001';
 <script>
 'use strict';
 
+// Beta: universal chrome strings cover all 18 languages; audio-trim specific strings
+// are localized in zh-TW and en with English fallback until GA translation pass.
 const messages = {
   "en": {
     "name": "English",
@@ -163,7 +1020,54 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -194,7 +1098,54 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "appTitle": "本機音訊波形剪輯器",
+    "openFile": "選擇音檔",
+    "loadDemo": "範例",
+    "dropHint": "拖放 MP3 / WAV / M4A / OGG 到頁面任意處，100% 本機處理",
+    "demoBadge": "內建範例音訊",
+    "resetRange": "全選",
+    "startLabel": "起點",
+    "endLabel": "終點",
+    "durationLabel": "選取長度",
+    "play": "播放選區",
+    "stop": "停止",
+    "loop": "循環",
+    "fadeIn": "淡入",
+    "fadeOut": "淡出",
+    "normalize": "峰值正規化",
+    "exportWav": "匯出 WAV",
+    "privacyNote": "零上傳 · 僅留於本機",
+    "shareTool": "分享工具連結",
+    "shareHint": "僅分享公開網址，絕不包含任何音訊檔案。",
+    "shareCopied": "已複製工具連結",
+    "shareFailed": "無法複製連結",
+    "loading": "本機解碼音訊中…",
+    "decodeFailed": "無法解碼此音訊檔，請改試 WAV、MP3、M4A 或 OGG。",
+    "demoLoaded": "已載入內建範例音訊",
+    "fileLoaded": "已載入 {name}（{dur}）",
+    "exported": "已匯出 WAV · {dur} · {size}",
+    "exportFailed": "匯出失敗，請重試。",
+    "audioUnavailable": "此瀏覽器目前無法播放音訊。",
+    "noAudio": "請先載入音訊檔或範例。",
+    "normalizeSilent": "靜音區間（無須放大）",
+    "normalizeReady": "目標峰值 -0.3 dBFS",
+    "trimStartAria": "裁切起點手柄",
+    "trimEndAria": "裁切終點手柄",
+    "decStartAria": "起點提前 0.1 秒",
+    "incStartAria": "起點延後 0.1 秒",
+    "decEndAria": "終點提前 0.1 秒",
+    "incEndAria": "終點延後 0.1 秒",
+    "startInputAria": "起點秒數",
+    "endInputAria": "終點秒數",
+    "shortcutsHint": "空白鍵播放／停止 · 方向鍵微調手柄 0.1 秒（Shift：1.0 秒）",
+    "usageTitle": "使用方式",
+    "usageBody": "將 MP3、WAV、M4A 或 OGG 拖放至頁面即可開啟。拖動波形上的雙手柄（或直接輸入秒數）選定區間，可調整淡入／淡出秒數與峰值正規化，再一鍵於瀏覽器內直接匯出標準 16-bit PCM WAV。全程零上傳。",
+    "dropActive": "放開以於本機載入音訊",
+    "metaChannelsMono": "單聲道",
+    "metaChannelsStereo": "立體聲",
+    "metaChannelsN": "{n} 聲道",
+    "secondsShort": "秒"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -225,7 +1176,54 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "ja": {
     "name": "日本語",
@@ -256,7 +1254,54 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "ko": {
     "name": "한국어",
@@ -287,7 +1332,54 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "es": {
     "name": "Español",
@@ -318,7 +1410,54 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "pt": {
     "name": "Português",
@@ -349,7 +1488,54 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "fr": {
     "name": "Français",
@@ -380,7 +1566,54 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "de": {
     "name": "Deutsch",
@@ -411,7 +1644,54 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "it": {
     "name": "Italiano",
@@ -442,7 +1722,54 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "ru": {
     "name": "Русский",
@@ -473,7 +1800,54 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "tr": {
     "name": "Türkçe",
@@ -504,7 +1878,54 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "ar": {
     "name": "العربية",
@@ -535,7 +1956,54 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "hi": {
     "name": "हिन्दी",
@@ -566,7 +2034,54 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "bn": {
     "name": "বাংলা",
@@ -597,7 +2112,54 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -628,7 +2190,54 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -659,7 +2268,54 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   },
   "th": {
     "name": "ไทย",
@@ -690,7 +2346,54 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "appTitle": "Local Audio Trimmer",
+    "openFile": "Open audio",
+    "loadDemo": "Demo",
+    "dropHint": "Drop MP3, WAV, M4A, or OGG anywhere — processed 100% locally",
+    "demoBadge": "Built-in demo chime",
+    "resetRange": "Full range",
+    "startLabel": "In",
+    "endLabel": "Out",
+    "durationLabel": "Length",
+    "play": "Play selection",
+    "stop": "Stop",
+    "loop": "Loop",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "normalize": "Normalize peak",
+    "exportWav": "Export WAV",
+    "privacyNote": "Zero upload · stays on this device",
+    "shareTool": "Share tool link",
+    "shareHint": "Copies the public link only. Your audio files stay on this device.",
+    "shareCopied": "Link copied",
+    "shareFailed": "Unable to share link",
+    "loading": "Decoding audio locally…",
+    "decodeFailed": "Could not decode this audio file. Try WAV, MP3, M4A, or OGG.",
+    "demoLoaded": "Demo chime loaded",
+    "fileLoaded": "Loaded {name} ({dur})",
+    "exported": "Exported WAV · {dur} · {size}",
+    "exportFailed": "Export failed. Please try again.",
+    "audioUnavailable": "Audio playback is unavailable in this browser.",
+    "noAudio": "Load an audio file or demo first.",
+    "normalizeSilent": "Silent range (no boost)",
+    "normalizeReady": "Peak target -0.3 dBFS",
+    "trimStartAria": "Trim start handle",
+    "trimEndAria": "Trim end handle",
+    "decStartAria": "Move start earlier by 0.1s",
+    "incStartAria": "Move start later by 0.1s",
+    "decEndAria": "Move end earlier by 0.1s",
+    "incEndAria": "Move end later by 0.1s",
+    "startInputAria": "Start time in seconds",
+    "endInputAria": "End time in seconds",
+    "shortcutsHint": "Space to play/stop · Arrow keys nudge focused handle 0.1s (Shift: 1.0s)",
+    "usageTitle": "How it works",
+    "usageBody": "Drop any MP3, WAV, M4A, or OGG file onto the page. Drag the two handles on the waveform (or type exact seconds) to pick your clip, fine-tune fade in/out and peak normalization, then export a standard 16-bit PCM WAV file directly in your browser. Nothing is uploaded.",
+    "dropActive": "Drop audio file to load locally",
+    "metaChannelsMono": "Mono",
+    "metaChannelsStereo": "Stereo",
+    "metaChannelsN": "{n} ch",
+    "secondsShort": "s"
   }
 };
 
@@ -715,11 +2418,362 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 <script>
 'use strict';
 
+// Pure local DSP & WAV encoding helpers for audio-trim.
+// Works identically in browsers (window.AudioDSP) and Node.js tests (module.exports).
+(function initAudioDSP(root) {
+  const MAX_PEAK_TARGET = Math.pow(10, -0.3 / 20); // -0.3 dBFS ≈ 0.96605
+  const MIN_SELECTION_SEC = 0.1;
+
+  function clamp(val, min, max) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return min;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function roundTenth(sec) {
+    const n = Number(sec);
+    if (!Number.isFinite(n)) return 0;
+    return Math.round(n * 10) / 10;
+  }
+
+  function formatTime(sec) {
+    const safe = Math.max(0, Number.isFinite(sec) ? sec : 0);
+    const totalTenths = Math.round(safe * 10);
+    const mins = Math.floor(totalTenths / 600);
+    const remTenths = totalTenths % 600;
+    const secs = Math.floor(remTenths / 10);
+    const tenths = remTenths % 10;
+    return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0') + '.' + String(tenths);
+  }
+
+  function formatBytes(bytes) {
+    const b = Math.max(0, Number(bytes) || 0);
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB';
+    return (b / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function formatGainDb(gain) {
+    if (!Number.isFinite(gain) || gain <= 0) return '0.0 dB';
+    const db = 20 * Math.log10(gain);
+    const rounded = Math.round(db * 10) / 10;
+    return (rounded >= 0 ? '+' : '') + rounded.toFixed(1) + ' dB';
+  }
+
+  function parseTimeInput(raw, maxSec) {
+    const text = String(raw ?? '').trim();
+    if (!text) return null;
+    if (/^\d+(?:\.\d+)?$/.test(text)) {
+      return clamp(roundTenth(parseFloat(text)), 0, Math.max(0, maxSec));
+    }
+    const mmss = /^(\d{1,3}):([0-5]?\d(?:\.\d+)?)$/.exec(text);
+    if (mmss) {
+      const total = Number(mmss[1]) * 60 + Number(mmss[2]);
+      return clamp(roundTenth(total), 0, Math.max(0, maxSec));
+    }
+    return null;
+  }
+
+  function safeFileName(originalName) {
+    const raw = String(originalName ?? 'audio').trim();
+    const base = raw.replace(/\.[A-Za-z0-9]{1,8}$/, '')
+      .replace(/[\\/:*?"<>|\x00-\x1f]/g, '_')
+      .replace(/\s+/g, '-')
+      .replace(/^[._-]+|[._-]+$/g, '')
+      .slice(0, 64);
+    return (base || 'audio') + '-trim.wav';
+  }
+
+  function getSelectionBounds(duration, startSec, endSec) {
+    const durTenths = Math.max(0, Math.round((Number.isFinite(duration) ? duration : 0) * 10));
+    if (durTenths <= 0) return { start: 0, end: 0, length: 0 };
+    const minTenths = Math.min(Math.round(MIN_SELECTION_SEC * 10), durTenths);
+    let sTenths = clamp(Math.round((Number.isFinite(startSec) ? startSec : 0) * 10), 0, Math.max(0, durTenths - minTenths));
+    let eTenths = clamp(Math.round((Number.isFinite(endSec) ? endSec : 0) * 10), Math.min(durTenths, sTenths + minTenths), durTenths);
+    if (eTenths - sTenths < minTenths) {
+      if (sTenths + minTenths <= durTenths) eTenths = sTenths + minTenths;
+      else sTenths = Math.max(0, eTenths - minTenths);
+    }
+    return {
+      start: sTenths / 10,
+      end: eTenths / 10,
+      length: (eTenths - sTenths) / 10
+    };
+  }
+
+  function clampFades(selLength, fadeInSec, fadeOutSec) {
+    const len = Math.max(0, Number.isFinite(selLength) ? selLength : 0);
+    const maxHalf = Math.floor((len / 2) * 10) / 10;
+    const fi = clamp(roundTenth(fadeInSec), 0, maxHalf);
+    const fo = clamp(roundTenth(fadeOutSec), 0, maxHalf);
+    return { fadeIn: fi, fadeOut: fo, maxFade: maxHalf };
+  }
+
+  function computeRangePeak(channels, sampleRate, startSec, endSec) {
+    if (!Array.isArray(channels) || !channels.length || !sampleRate) {
+      return { peak: 0, gain: 1, gainDb: '0.0 dB', canNormalize: false };
+    }
+    const totalLen = channels[0].length;
+    const startIdx = clamp(Math.floor(Math.max(0, startSec) * sampleRate), 0, totalLen);
+    const endIdx = clamp(Math.ceil(Math.max(startSec, endSec) * sampleRate), startIdx, totalLen);
+    let peak = 0;
+    for (let ch = 0; ch < channels.length; ch++) {
+      const data = channels[ch];
+      for (let i = startIdx; i < endIdx; i++) {
+        const a = Math.abs(data[i]);
+        if (a > peak) peak = a;
+      }
+    }
+    if (peak < 1e-5) {
+      return { peak: 0, gain: 1, gainDb: '0.0 dB', canNormalize: false };
+    }
+    const gain = MAX_PEAK_TARGET / peak;
+    return { peak, gain, gainDb: formatGainDb(gain), canNormalize: true };
+  }
+
+  function buildWaveformBins(channels, binCount) {
+    const count = Math.max(1, Math.floor(binCount || 0));
+    const mins = new Float32Array(count);
+    const maxs = new Float32Array(count);
+    if (!Array.isArray(channels) || !channels.length || !channels[0].length) {
+      return { mins, maxs, peak: 0 };
+    }
+    const totalLen = channels[0].length;
+    const chCount = channels.length;
+    let globalPeak = 0;
+    for (let b = 0; b < count; b++) {
+      const from = Math.floor((b * totalLen) / count);
+      const to = Math.max(from + 1, Math.floor(((b + 1) * totalLen) / count));
+      let minVal = 1;
+      let maxVal = -1;
+      const step = Math.max(1, Math.floor((to - from) / 64));
+      for (let i = from; i < to; i += step) {
+        let sum = 0;
+        for (let ch = 0; ch < chCount; ch++) sum += channels[ch][i];
+        const v = sum / chCount;
+        if (v < minVal) minVal = v;
+        if (v > maxVal) maxVal = v;
+      }
+      if (minVal > maxVal) { minVal = 0; maxVal = 0; }
+      mins[b] = minVal;
+      maxs[b] = maxVal;
+      const localPeak = Math.max(Math.abs(minVal), Math.abs(maxVal));
+      if (localPeak > globalPeak) globalPeak = localPeak;
+    }
+    return { mins, maxs, peak: globalPeak };
+  }
+
+  function fadeMultiplier(sampleIdx, totalSamples, fadeInSamples, fadeOutSamples) {
+    let gain = 1;
+    if (fadeInSamples > 0 && sampleIdx < fadeInSamples) {
+      const t = sampleIdx / fadeInSamples;
+      gain *= Math.sin(t * Math.PI * 0.5);
+    }
+    const distFromEnd = totalSamples - 1 - sampleIdx;
+    if (fadeOutSamples > 0 && distFromEnd < fadeOutSamples) {
+      const t = Math.max(0, distFromEnd) / fadeOutSamples;
+      gain *= Math.sin(t * Math.PI * 0.5);
+    }
+    return gain;
+  }
+
+  function applyProcessing(channels, sampleRate, opts) {
+    const startSec = Math.max(0, opts?.startSec ?? 0);
+    const endSec = Math.max(startSec, opts?.endSec ?? 0);
+    const normalize = Boolean(opts?.normalize);
+    const fadeInSec = Math.max(0, opts?.fadeInSec ?? 0);
+    const fadeOutSec = Math.max(0, opts?.fadeOutSec ?? 0);
+
+    const srcLen = channels[0]?.length || 0;
+    const startIdx = clamp(Math.floor(startSec * sampleRate), 0, srcLen);
+    const endIdx = clamp(Math.round(endSec * sampleRate), Math.min(srcLen, startIdx + 1), srcLen);
+    const outLen = Math.max(1, endIdx - startIdx);
+
+    const stats = computeRangePeak(channels, sampleRate, startSec, endSec);
+    const normGain = normalize && stats.canNormalize ? stats.gain : 1;
+    const fadeInSamples = Math.min(Math.floor(outLen / 2), Math.round(fadeInSec * sampleRate));
+    const fadeOutSamples = Math.min(Math.floor(outLen / 2), Math.round(fadeOutSec * sampleRate));
+
+    const outChannels = channels.map(sourceCh => {
+      const dst = new Float32Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const idx = startIdx + i;
+        const raw = idx < srcLen ? sourceCh[idx] : 0;
+        const env = fadeMultiplier(i, outLen, fadeInSamples, fadeOutSamples);
+        const s = raw * normGain * env;
+        dst[i] = s > 1 ? 1 : (s < -1 ? -1 : s);
+      }
+      return dst;
+    });
+
+    return {
+      channels: outChannels,
+      sampleRate,
+      duration: outLen / sampleRate,
+      normGain,
+      gainDb: formatGainDb(normGain),
+      sourcePeak: stats.peak
+    };
+  }
+
+  function encodeWav(channels, sampleRate) {
+    if (!Array.isArray(channels) || !channels.length) throw Error('No audio channels');
+    const numChannels = channels.length;
+    const numFrames = channels[0].length;
+    const bytesPerSample = 2; // 16-bit PCM
+    const blockAlign = numChannels * bytesPerSample;
+    const byteRate = sampleRate * blockAlign;
+    const dataSize = numFrames * blockAlign;
+    const buffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buffer);
+
+    const writeAscii = (offset, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    };
+
+    writeAscii(0, 'RIFF');
+    view.setUint32(4, 36 + dataSize, true);
+    writeAscii(8, 'WAVE');
+    writeAscii(12, 'fmt ');
+    view.setUint32(16, 16, true); // PCM chunk size
+    view.setUint16(20, 1, true); // PCM format
+    view.setUint16(22, numChannels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, byteRate, true);
+    view.setUint16(32, blockAlign, true);
+    view.setUint16(34, 16, true); // bits per sample
+    writeAscii(36, 'data');
+    view.setUint32(40, dataSize, true);
+
+    let offset = 44;
+    for (let i = 0; i < numFrames; i++) {
+      for (let ch = 0; ch < numChannels; ch++) {
+        const s = clamp(channels[ch][i], -1, 1);
+        const pcm = s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7fff);
+        view.setInt16(offset, pcm, true);
+        offset += 2;
+      }
+    }
+    return buffer;
+  }
+
+  // Synthesizes a clean 8.0s stereo warm chime phrase purely in JS so the app
+  // always boots with a realistic, pleasing waveform even offline or headless.
+  function synthesizeDemoPcm(sampleRate = 44100) {
+    const durationSec = 8.0;
+    const total = Math.floor(sampleRate * durationSec);
+    const left = new Float32Array(total);
+    const right = new Float32Array(total);
+
+    // Gentle acoustic-like pentatonic chime notes (Fmaj9 / Cmaj9 mood)
+    const notes = [
+      { t: 0.25, f: 349.23, d: 2.2, a: 0.24, pan: -0.25 }, // F4
+      { t: 0.72, f: 440.00, d: 1.9, a: 0.20, pan: 0.18 },  // A4
+      { t: 1.25, f: 523.25, d: 2.3, a: 0.23, pan: -0.1 },  // C5
+      { t: 1.85, f: 659.25, d: 2.4, a: 0.19, pan: 0.30 },  // E5
+      { t: 2.55, f: 587.33, d: 2.1, a: 0.21, pan: -0.20 }, // D5
+      { t: 3.15, f: 523.25, d: 1.8, a: 0.18, pan: 0.12 },  // C5
+      { t: 3.80, f: 392.00, d: 2.5, a: 0.24, pan: -0.28 }, // G4
+      { t: 4.35, f: 493.88, d: 2.0, a: 0.20, pan: 0.22 },  // B4
+      { t: 4.95, f: 659.25, d: 2.6, a: 0.22, pan: -0.05 }, // E5
+      { t: 5.55, f: 783.99, d: 2.2, a: 0.18, pan: 0.30 },  // G5
+      { t: 6.15, f: 523.25, d: 1.85, a: 0.23, pan: 0.0 }   // C5
+    ];
+
+    for (const note of notes) {
+      const start = Math.floor(note.t * sampleRate);
+      const len = Math.floor(note.d * sampleRate);
+      const end = Math.min(total, start + len);
+      const panL = Math.cos(((note.pan + 1) * Math.PI) / 4);
+      const panR = Math.sin(((note.pan + 1) * Math.PI) / 4);
+      const twoPiF = 2 * Math.PI * note.f;
+      for (let i = start; i < end; i++) {
+        const dt = (i - start) / sampleRate;
+        const attack = Math.min(1, dt / 0.012);
+        const decay = Math.exp(-dt * 2.15);
+        const env = attack * decay * note.a;
+        const sample = (
+          Math.sin(twoPiF * dt) +
+          0.32 * Math.sin(twoPiF * 2 * dt) * Math.exp(-dt * 3.4) +
+          0.11 * Math.sin(twoPiF * 3 * dt) * Math.exp(-dt * 6.0)
+        ) * env;
+        left[i] += sample * panL;
+        right[i] += sample * panR;
+      }
+    }
+
+    // Add a subtle quiet breath lead-in and cap peak around ~0.58 so Normalize visibly boosts.
+    let peak = 0;
+    for (let i = 0; i < total; i++) {
+      const p = Math.max(Math.abs(left[i]), Math.abs(right[i]));
+      if (p > peak) peak = p;
+    }
+    const targetPeak = 0.58;
+    const scale = peak > 0 ? targetPeak / peak : 1;
+    for (let i = 0; i < total; i++) {
+      left[i] *= scale;
+      right[i] *= scale;
+    }
+
+    return {
+      channels: [left, right],
+      sampleRate,
+      duration: durationSec
+    };
+  }
+
+  const api = {
+    MAX_PEAK_TARGET,
+    MIN_SELECTION_SEC,
+    clamp,
+    roundTenth,
+    formatTime,
+    formatBytes,
+    formatGainDb,
+    parseTimeInput,
+    safeFileName,
+    getSelectionBounds,
+    clampFades,
+    computeRangePeak,
+    buildWaveformBins,
+    fadeMultiplier,
+    applyProcessing,
+    encodeWav,
+    synthesizeDemoPcm
+  };
+
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.AudioDSP = api;
+})(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this));
+</script>
+<script>
+'use strict';
+
 const el = id => document.getElementById(id);
-const storageKey = 'audio-trim.language';
+const DSP = window.AudioDSP;
+const LANG_KEY = 'audio-trim.language';
+const PREF_KEY = 'audio-trim.prefs';
+const PUBLIC_URL = 'https://peterkuo.github.io/audio-trim/';
+
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
+const canvas = el('waveform');
+const waveWrap = el('waveWrap');
+const selBox = el('selBox');
+const playhead = el('playhead');
+const startHandle = el('startHandle');
+const endHandle = el('endHandle');
+const startInput = el('startInput');
+const endInput = el('endInput');
+const fadeInSlider = el('fadeIn');
+const fadeOutSlider = el('fadeOut');
+const normalizeToggle = el('normalizeToggle');
+const fileInput = el('fileInput');
+const dropOverlay = el('dropOverlay');
+const playBtn = el('playBtn');
+const loopBtn = el('loopBtn');
+
 let toastTimer = 0;
 function showToast(message, durationMs = 1800) {
   if (!toast) return;
@@ -737,51 +2791,802 @@ function showToast(message, durationMs = 1800) {
     }
   }, durationMs);
 }
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
 
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function tr(key, vars) {
+  const code = currentLang();
+  const dict = messages[code] || messages.en;
+  let text = dict[key] ?? messages.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      text = text.replaceAll('{' + k + '}', String(v));
+    }
+  }
+  return text;
+}
+
+el('version').textContent = RELEASE + ' · Beta';
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+// Preferences (non-audio flags only; safe fallback if storage is blocked or corrupted)
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem(PREF_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem(PREF_KEY, JSON.stringify({
+      loop: state.loop,
+      normalize: state.normalize
+    }));
+  } catch {}
+}
+
+const initialPrefs = loadPrefs();
+const state = {
+  channels: [],
+  sampleRate: 44100,
+  duration: 0,
+  sourceName: 'audio-trim-demo',
+  isDemo: true,
+  startSec: 0,
+  endSec: 0,
+  fadeInSec: 0,
+  fadeOutSec: 0,
+  normalize: Boolean(initialPrefs.normalize),
+  loop: Boolean(initialPrefs.loop),
+  waveBins: null,
+  peakStats: { peak: 0, gain: 1, gainDb: '0.0 dB', canNormalize: false },
+  playing: false,
+  playStartCtxTime: 0,
+  playStartOffset: 0,
+  rafId: 0,
+  resizeObserver: null
+};
+
+let audioCtx = null;
+let activeSource = null;
+
+function hasUserAudio() {
+  return !state.isDemo && state.duration > 0;
+}
+window.hasUserAudio = hasUserAudio;
+
+function ensureAudioContext() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx || audioCtx.state === 'closed') {
+    audioCtx = new Ctx();
+  }
+  return audioCtx;
+}
+
+function stopPlayback(resetPlayhead = true) {
+  if (state.rafId) {
+    cancelAnimationFrame(state.rafId);
+    state.rafId = 0;
+  }
+  if (activeSource) {
+    try { activeSource.onended = null; activeSource.stop(); } catch {}
+    try { activeSource.disconnect(); } catch {}
+    activeSource = null;
+  }
+  state.playing = false;
+  playBtn.classList.remove('playing');
+  el('playIcon').hidden = false;
+  el('stopIcon').hidden = true;
+  el('playText').textContent = tr('play');
+  el('playText').dataset.text = 'play';
+  if (resetPlayhead) {
+    playhead.hidden = true;
+  }
+}
+
+function updatePlayhead() {
+  if (!state.playing || !audioCtx || state.duration <= 0) return;
+  const elapsed = Math.max(0, audioCtx.currentTime - state.playStartCtxTime);
+  const selLen = Math.max(0.05, state.endSec - state.startSec);
+  const posInSel = state.loop ? (elapsed % selLen) : Math.min(selLen, elapsed);
+  const currentSec = state.startSec + posInSel;
+  const pct = DSP.clamp((currentSec / state.duration) * 100, 0, 100);
+  playhead.style.left = pct + '%';
+  playhead.hidden = false;
+  state.rafId = requestAnimationFrame(updatePlayhead);
+}
+
+function startPlayback() {
+  if (!state.channels.length || state.duration <= 0) {
+    showToast(tr('noAudio'));
+    return;
+  }
+  const ctx = ensureAudioContext();
+  if (!ctx) {
+    showToast(tr('audioUnavailable'));
+    return;
+  }
+  stopPlayback(false);
+
+  const resumeAndPlay = () => {
+    const processed = DSP.applyProcessing(state.channels, state.sampleRate, {
+      startSec: state.startSec,
+      endSec: state.endSec,
+      normalize: state.normalize,
+      fadeInSec: state.fadeInSec,
+      fadeOutSec: state.fadeOutSec
+    });
+    const outLen = processed.channels[0].length;
+    const buffer = ctx.createBuffer(processed.channels.length, outLen, state.sampleRate);
+    processed.channels.forEach((ch, idx) => buffer.copyToChannel(ch, idx));
+
+    const sourceNode = ctx.createBufferSource();
+    sourceNode.buffer = buffer;
+    sourceNode.loop = state.loop;
+    sourceNode.connect(ctx.destination);
+    activeSource = sourceNode;
+    state.playing = true;
+    state.playStartCtxTime = ctx.currentTime;
+    state.playStartOffset = state.startSec;
+
+    playBtn.classList.add('playing');
+    el('playIcon').hidden = true;
+    el('stopIcon').hidden = false;
+    el('playText').textContent = tr('stop');
+    el('playText').dataset.text = 'stop';
+
+    sourceNode.onended = () => {
+      if (activeSource === sourceNode) {
+        stopPlayback(true);
+      }
+    };
+
+    try {
+      sourceNode.start(0);
+      updatePlayhead();
+    } catch {
+      stopPlayback(true);
+      showToast(tr('audioUnavailable'));
+    }
+  };
+
+  if (ctx.state === 'suspended') {
+    ctx.resume().then(resumeAndPlay, () => showToast(tr('audioUnavailable')));
+  } else {
+    resumeAndPlay();
+  }
+}
+
+function computeBinsForWidth() {
+  const rect = waveWrap.getBoundingClientRect();
+  const count = Math.max(120, Math.min(720, Math.floor(rect.width / 2.5) || 280));
+  state.waveBins = DSP.buildWaveformBins(state.channels, count);
+}
+
+function drawWaveform() {
+  const rect = waveWrap.getBoundingClientRect();
+  const width = Math.max(1, Math.floor(rect.width));
+  const height = Math.max(1, Math.floor(rect.height));
+  const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+
+  if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+
+  const midY = height / 2;
+  const maxAmp = height * 0.44;
+  const dur = state.duration || 1;
+  const startFrac = DSP.clamp(state.startSec / dur, 0, 1);
+  const endFrac = DSP.clamp(state.endSec / dur, startFrac, 1);
+  const xStart = startFrac * width;
+  const xEnd = endFrac * width;
+
+  // Selected region background tint
+  ctx.fillStyle = '#34574712';
+  ctx.fillRect(xStart, 0, Math.max(0, xEnd - xStart), height);
+
+  // Subtle center zero line & normalize ceiling guide
+  ctx.strokeStyle = '#dcdbd2';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, midY + 0.5);
+  ctx.lineTo(width, midY + 0.5);
+  ctx.stroke();
+
+  if (state.normalize && state.peakStats.canNormalize) {
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = '#34574740';
+    const guideY = DSP.MAX_PEAK_TARGET * maxAmp;
+    ctx.beginPath();
+    ctx.moveTo(xStart, midY - guideY);
+    ctx.lineTo(xEnd, midY - guideY);
+    ctx.moveTo(xStart, midY + guideY);
+    ctx.lineTo(xEnd, midY + guideY);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw bars
+  if (!state.waveBins) computeBinsForWidth();
+  const { mins, maxs } = state.waveBins;
+  const count = mins.length;
+  const selLen = Math.max(0.001, state.endSec - state.startSec);
+  const normGain = state.normalize && state.peakStats.canNormalize ? state.peakStats.gain : 1;
+
+  for (let i = 0; i < count; i++) {
+    const frac = (i + 0.5) / count;
+    const x = frac * width;
+    const timeAt = frac * dur;
+    const inside = frac >= startFrac && frac <= endFrac;
+
+    let env = 1;
+    if (inside) {
+      const fromStart = timeAt - state.startSec;
+      const fromEnd = state.endSec - timeAt;
+      if (state.fadeInSec > 0 && fromStart < state.fadeInSec) {
+        env *= Math.sin(DSP.clamp(fromStart / state.fadeInSec, 0, 1) * Math.PI * 0.5);
+      }
+      if (state.fadeOutSec > 0 && fromEnd < state.fadeOutSec) {
+        env *= Math.sin(DSP.clamp(fromEnd / state.fadeOutSec, 0, 1) * Math.PI * 0.5);
+      }
+    }
+
+    const scale = inside ? normGain * env : 1;
+    const yTop = midY - DSP.clamp(maxs[i] * scale, -1, 1) * maxAmp;
+    const yBot = midY - DSP.clamp(mins[i] * scale, -1, 1) * maxAmp;
+    const barH = Math.max(2, yBot - yTop);
+    const barW = Math.max(1.2, (width / count) * 0.62);
+
+    ctx.fillStyle = inside ? '#345747' : '#c7c6bc';
+    ctx.fillRect(x - barW / 2, Math.min(yTop, midY - 1), barW, barH);
+  }
+
+  // Subtle fade envelope curve overlays inside the selection
+  if (state.fadeInSec > 0 && xEnd > xStart) {
+    const fx = Math.min(xEnd, xStart + (state.fadeInSec / dur) * width);
+    ctx.strokeStyle = '#b84a32cc';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let s = 0; s <= 16; s++) {
+      const t = s / 16;
+      const px = xStart + (fx - xStart) * t;
+      const py = height - Math.sin(t * Math.PI * 0.5) * (height * 0.92);
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  if (state.fadeOutSec > 0 && xEnd > xStart) {
+    const fx = Math.max(xStart, xEnd - (state.fadeOutSec / dur) * width);
+    ctx.strokeStyle = '#b84a32cc';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let s = 0; s <= 16; s++) {
+      const t = s / 16;
+      const px = xEnd - (xEnd - fx) * t;
+      const py = height - Math.sin(t * Math.PI * 0.5) * (height * 0.92);
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  void selLen;
+}
+
+function updateSourceLabels() {
+  const chCount = state.channels.length || 1;
+  const chLabel = chCount === 1
+    ? tr('metaChannelsMono')
+    : chCount === 2
+      ? tr('metaChannelsStereo')
+      : tr('metaChannelsN', { n: chCount });
+  const khz = (state.sampleRate / 1000).toFixed(state.sampleRate % 1000 === 0 ? 0 : 1);
+  el('sourceName').textContent = state.isDemo ? tr('demoBadge') : state.sourceName;
+  el('sourceMeta').textContent = `${khz} kHz · ${chLabel} · ${DSP.formatTime(state.duration)}`;
+}
+
+function syncUI() {
+  const bounds = DSP.getSelectionBounds(state.duration, state.startSec, state.endSec);
+  state.startSec = bounds.start;
+  state.endSec = bounds.end;
+
+  const fades = DSP.clampFades(bounds.length, state.fadeInSec, state.fadeOutSec);
+  state.fadeInSec = fades.fadeIn;
+  state.fadeOutSec = fades.fadeOut;
+
+  fadeInSlider.max = String(fades.maxFade);
+  fadeOutSlider.max = String(fades.maxFade);
+  fadeInSlider.value = String(state.fadeInSec);
+  fadeOutSlider.value = String(state.fadeOutSec);
+  el('fadeInVal').textContent = state.fadeInSec.toFixed(1) + ' ' + tr('secondsShort');
+  el('fadeOutVal').textContent = state.fadeOutSec.toFixed(1) + ' ' + tr('secondsShort');
+
+  const dur = state.duration || 1;
+  const startPct = (state.startSec / dur) * 100;
+  const endPct = (state.endSec / dur) * 100;
+
+  startHandle.style.left = startPct + '%';
+  endHandle.style.left = endPct + '%';
+  selBox.style.left = startPct + '%';
+  selBox.style.width = Math.max(0, endPct - startPct) + '%';
+
+  startHandle.setAttribute('aria-valuemin', '0');
+  startHandle.setAttribute('aria-valuemax', String(Math.max(0, DSP.roundTenth(state.duration - DSP.MIN_SELECTION_SEC))));
+  startHandle.setAttribute('aria-valuenow', String(state.startSec));
+  startHandle.setAttribute('aria-valuetext', DSP.formatTime(state.startSec));
+
+  endHandle.setAttribute('aria-valuemin', String(Math.min(state.duration, DSP.roundTenth(state.startSec + DSP.MIN_SELECTION_SEC))));
+  endHandle.setAttribute('aria-valuemax', String(DSP.roundTenth(state.duration)));
+  endHandle.setAttribute('aria-valuenow', String(state.endSec));
+  endHandle.setAttribute('aria-valuetext', DSP.formatTime(state.endSec));
+
+  if (document.activeElement !== startInput) startInput.value = DSP.formatTime(state.startSec);
+  if (document.activeElement !== endInput) endInput.value = DSP.formatTime(state.endSec);
+  el('selLength').textContent = DSP.formatTime(bounds.length);
+
+  for (let i = 0; i < 5; i++) {
+    el('ruler' + i).textContent = DSP.formatTime((state.duration * i) / 4);
+  }
+
+  state.peakStats = DSP.computeRangePeak(state.channels, state.sampleRate, state.startSec, state.endSec);
+  normalizeToggle.checked = state.normalize;
+  loopBtn.setAttribute('aria-pressed', String(state.loop));
+
+  const peakDb = state.peakStats.peak > 1e-5
+    ? (20 * Math.log10(state.peakStats.peak)).toFixed(1)
+    : '−∞';
+  el('peakNote').textContent = 'Peak ' + peakDb.replace('-', '−') + ' dBFS';
+
+  if (state.normalize) {
+    el('normGainLabel').textContent = state.peakStats.canNormalize
+      ? state.peakStats.gainDb
+      : tr('normalizeSilent');
+  } else {
+    el('normGainLabel').textContent = tr('normalizeReady');
+  }
+
+  updateSourceLabels();
+  drawWaveform();
+}
+
+function loadPcmData(channels, sampleRate, meta) {
+  stopPlayback(true);
+  state.channels = channels;
+  state.sampleRate = sampleRate;
+  state.duration = channels[0].length / sampleRate;
+  state.sourceName = meta.name;
+  state.isDemo = Boolean(meta.isDemo);
+  state.startSec = meta.defaultStart ?? 0;
+  state.endSec = meta.defaultEnd ?? DSP.roundTenth(state.duration);
+  state.fadeInSec = meta.defaultFadeIn ?? 0;
+  state.fadeOutSec = meta.defaultFadeOut ?? 0;
+  state.waveBins = null;
+  syncUI();
+}
+
+function loadDemoAudio(notify = false) {
+  const demo = DSP.synthesizeDemoPcm(44100);
+  loadPcmData(demo.channels, demo.sampleRate, {
+    name: 'audio-trim-demo',
+    isDemo: true,
+    defaultStart: 0.2,
+    defaultEnd: 6.8,
+    defaultFadeIn: 0.2,
+    defaultFadeOut: 0.6
+  });
+  if (notify) showToast(tr('demoLoaded'));
+}
+
+async function loadAudioFile(file) {
+  if (!file) return;
+  const ctx = ensureAudioContext();
+  if (!ctx) {
+    showToast(tr('decodeFailed'));
+    return;
+  }
+  showToast(tr('loading'), 2500);
+  try {
+    const arrBuf = await file.arrayBuffer();
+    const decoded = await ctx.decodeAudioData(arrBuf.slice(0));
+    const channels = [];
+    for (let c = 0; c < decoded.numberOfChannels; c++) {
+      channels.push(new Float32Array(decoded.getChannelData(c)));
+    }
+    if (!channels.length || !channels[0].length) throw Error('Empty audio');
+    loadPcmData(channels, decoded.sampleRate, {
+      name: file.name || 'audio',
+      isDemo: false,
+      defaultStart: 0,
+      defaultEnd: DSP.roundTenth(decoded.duration),
+      defaultFadeIn: 0,
+      defaultFadeOut: 0
+    });
+    showToast(tr('fileLoaded', { name: file.name || 'audio', dur: DSP.formatTime(decoded.duration) }));
+  } catch {
+    showToast(tr('decodeFailed'), 2800);
+  }
+}
+
+function exportWavFile() {
+  if (!state.channels.length || state.duration <= 0) {
+    showToast(tr('noAudio'));
+    return;
+  }
+  try {
+    const processed = DSP.applyProcessing(state.channels, state.sampleRate, {
+      startSec: state.startSec,
+      endSec: state.endSec,
+      normalize: state.normalize,
+      fadeInSec: state.fadeInSec,
+      fadeOutSec: state.fadeOutSec
+    });
+    const wavBuf = DSP.encodeWav(processed.channels, processed.sampleRate);
+    const blob = new Blob([wavBuf], { type: 'audio/wav' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.download = state.isDemo ? 'audio-trim-demo.wav' : DSP.safeFileName(state.sourceName);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast(tr('exported', { dur: DSP.formatTime(processed.duration), size: DSP.formatBytes(wavBuf.byteLength) }), 2400);
+  } catch {
+    showToast(tr('exportFailed'));
+  }
+}
+
+function applyTimeRange(nextStart, nextEnd) {
+  if (state.playing) stopPlayback(true);
+  state.startSec = nextStart;
+  state.endSec = nextEnd;
+  syncUI();
+}
+
+// Drag interaction for handles & panning selection box
+function pointerSec(clientX) {
+  const rect = waveWrap.getBoundingClientRect();
+  const frac = DSP.clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+  return DSP.roundTenth(frac * state.duration);
+}
+
+let dragState = null;
+function attachHandleDrag(handleEl, mode) {
+  handleEl.addEventListener('pointerdown', e => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.preventDefault();
+    e.stopPropagation();
+    handleEl.focus();
+    handleEl.setPointerCapture(e.pointerId);
+    dragState = {
+      mode,
+      pointerId: e.pointerId,
+      originX: e.clientX,
+      origStart: state.startSec,
+      origEnd: state.endSec
+    };
+  });
+  handleEl.addEventListener('pointermove', e => {
+    if (!dragState || dragState.pointerId !== e.pointerId) return;
+    const sec = pointerSec(e.clientX);
+    if (dragState.mode === 'start') {
+      const maxS = Math.max(0, state.endSec - DSP.MIN_SELECTION_SEC);
+      applyTimeRange(Math.min(sec, maxS), state.endSec);
+    } else if (dragState.mode === 'end') {
+      const minE = Math.min(state.duration, state.startSec + DSP.MIN_SELECTION_SEC);
+      applyTimeRange(state.startSec, Math.max(sec, minE));
+    }
+  });
+  const endDrag = e => {
+    if (dragState && dragState.pointerId === e.pointerId) {
+      dragState = null;
+    }
+  };
+  handleEl.addEventListener('pointerup', endDrag);
+  handleEl.addEventListener('pointercancel', endDrag);
+}
+
+attachHandleDrag(startHandle, 'start');
+attachHandleDrag(endHandle, 'end');
+
+selBox.addEventListener('pointerdown', e => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  e.preventDefault();
+  selBox.setPointerCapture(e.pointerId);
+  dragState = {
+    mode: 'pan',
+    pointerId: e.pointerId,
+    originX: e.clientX,
+    origStart: state.startSec,
+    origEnd: state.endSec
+  };
+});
+selBox.addEventListener('pointermove', e => {
+  if (!dragState || dragState.mode !== 'pan' || dragState.pointerId !== e.pointerId) return;
+  const rect = waveWrap.getBoundingClientRect();
+  const deltaSec = DSP.roundTenth(((e.clientX - dragState.originX) / Math.max(1, rect.width)) * state.duration);
+  const len = dragState.origEnd - dragState.origStart;
+  const nextStart = DSP.clamp(dragState.origStart + deltaSec, 0, Math.max(0, state.duration - len));
+  applyTimeRange(nextStart, nextStart + len);
+});
+selBox.addEventListener('pointerup', e => {
+  if (dragState && dragState.pointerId === e.pointerId) dragState = null;
+});
+selBox.addEventListener('pointercancel', e => {
+  if (dragState && dragState.pointerId === e.pointerId) dragState = null;
+});
+
+// Clicking outside selection snaps the nearest handle cleanly
+canvas.addEventListener('pointerdown', e => {
+  if (state.duration <= 0) return;
+  const sec = pointerSec(e.clientX);
+  if (Math.abs(sec - state.startSec) <= Math.abs(sec - state.endSec)) {
+    applyTimeRange(Math.min(sec, Math.max(0, state.endSec - DSP.MIN_SELECTION_SEC)), state.endSec);
+  } else {
+    applyTimeRange(state.startSec, Math.max(sec, Math.min(state.duration, state.startSec + DSP.MIN_SELECTION_SEC)));
+  }
+});
+
+// Keyboard accessibility for handles
+function bindHandleKeys(handleEl, isStart) {
+  handleEl.addEventListener('keydown', e => {
+    const step = e.shiftKey ? 1.0 : 0.1;
+    let delta = 0;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') delta = -step;
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') delta = step;
+    else if (e.key === 'Home') {
+      e.preventDefault();
+      if (isStart) applyTimeRange(0, state.endSec);
+      else applyTimeRange(state.startSec, Math.min(state.duration, state.startSec + DSP.MIN_SELECTION_SEC));
+      return;
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      if (isStart) applyTimeRange(Math.max(0, state.endSec - DSP.MIN_SELECTION_SEC), state.endSec);
+      else applyTimeRange(state.startSec, state.duration);
+      return;
+    } else return;
+    e.preventDefault();
+    if (isStart) {
+      applyTimeRange(DSP.clamp(state.startSec + delta, 0, Math.max(0, state.endSec - DSP.MIN_SELECTION_SEC)), state.endSec);
+    } else {
+      applyTimeRange(state.startSec, DSP.clamp(state.endSec + delta, Math.min(state.duration, state.startSec + DSP.MIN_SELECTION_SEC), state.duration));
+    }
+  });
+}
+bindHandleKeys(startHandle, true);
+bindHandleKeys(endHandle, false);
+
+// Stepper buttons & manual inputs
+el('startDec').onclick = () => applyTimeRange(state.startSec - 0.1, state.endSec);
+el('startInc').onclick = () => applyTimeRange(Math.min(state.startSec + 0.1, Math.max(0, state.endSec - DSP.MIN_SELECTION_SEC)), state.endSec);
+el('endDec').onclick = () => applyTimeRange(state.startSec, Math.max(state.endSec - 0.1, Math.min(state.duration, state.startSec + DSP.MIN_SELECTION_SEC)));
+el('endInc').onclick = () => applyTimeRange(state.startSec, state.endSec + 0.1);
+
+function commitTimeInput(inputEl, isStart) {
+  const parsed = DSP.parseTimeInput(inputEl.value, state.duration);
+  if (parsed === null) {
+    inputEl.value = DSP.formatTime(isStart ? state.startSec : state.endSec);
+    return;
+  }
+  if (isStart) applyTimeRange(Math.min(parsed, Math.max(0, state.endSec - DSP.MIN_SELECTION_SEC)), state.endSec);
+  else applyTimeRange(state.startSec, Math.max(parsed, Math.min(state.duration, state.startSec + DSP.MIN_SELECTION_SEC)));
+}
+startInput.addEventListener('change', () => commitTimeInput(startInput, true));
+endInput.addEventListener('change', () => commitTimeInput(endInput, false));
+startInput.addEventListener('blur', () => commitTimeInput(startInput, true));
+endInput.addEventListener('blur', () => commitTimeInput(endInput, false));
+
+// Effects & Transport
+fadeInSlider.addEventListener('input', () => {
+  state.fadeInSec = Number(fadeInSlider.value) || 0;
+  if (state.playing) stopPlayback(true);
+  syncUI();
+});
+fadeOutSlider.addEventListener('input', () => {
+  state.fadeOutSec = Number(fadeOutSlider.value) || 0;
+  if (state.playing) stopPlayback(true);
+  syncUI();
+});
+normalizeToggle.addEventListener('change', () => {
+  state.normalize = normalizeToggle.checked;
+  savePrefs();
+  if (state.playing) stopPlayback(true);
+  syncUI();
+});
+playBtn.onclick = () => {
+  if (state.playing) stopPlayback(true);
+  else startPlayback();
+};
+loopBtn.onclick = () => {
+  state.loop = !state.loop;
+  savePrefs();
+  if (activeSource) activeSource.loop = state.loop;
+  syncUI();
+};
+el('resetBtn').onclick = () => applyTimeRange(0, DSP.roundTenth(state.duration));
+el('openBtn').onclick = () => fileInput.click();
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files && fileInput.files[0];
+  if (file) loadAudioFile(file);
+  fileInput.value = '';
+});
+el('demoBtn').onclick = () => loadDemoAudio(true);
+el('exportBtn').onclick = exportWavFile;
+
+// Global Drag & Drop
+let dragDepth = 0;
+const isFileDrag = e => Array.from(e.dataTransfer?.types || []).includes('Files');
+document.addEventListener('dragenter', e => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  dropOverlay.hidden = false;
+});
+document.addEventListener('dragover', e => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault();
+});
+document.addEventListener('dragleave', e => {
+  if (!isFileDrag(e)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) dropOverlay.hidden = true;
+});
+document.addEventListener('drop', e => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  dropOverlay.hidden = true;
+  const file = e.dataTransfer?.files && e.dataTransfer.files[0];
+  if (file) loadAudioFile(file);
+});
+
+// Spacebar play/stop when focus isn't inside text inputs or dialogs
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (dialog.open) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A') return;
+  e.preventDefault();
+  if (state.playing) stopPlayback(true);
+  else startPlayback();
+});
+
+// R053 Share button inside Help dialog (public link only, never includes audio data)
+el('shareBtn').onclick = async () => {
+  const shareData = { title: tr('appTitle'), url: PUBLIC_URL };
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(PUBLIC_URL);
+      showToast(tr('shareCopied'));
+      return;
+    }
+  } catch {}
+  try {
+    const tmp = document.createElement('textarea');
+    tmp.value = PUBLIC_URL;
+    tmp.setAttribute('readonly', '');
+    tmp.style.position = 'fixed';
+    tmp.style.opacity = '0';
+    document.body.appendChild(tmp);
+    tmp.select();
+    const ok = document.execCommand('copy');
+    tmp.remove();
+    showToast(tr(ok ? 'shareCopied' : 'shareFailed'));
+  } catch {
+    showToast(tr('shareFailed'));
+  }
+};
+
+// Localization
 function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
+  const code = currentLang();
+  const t = messages[code] || messages.en;
   document.documentElement.lang = code;
   document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
   language.options[0].textContent = t.auto;
   language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  startHandle.setAttribute('aria-label', tr('trimStartAria'));
+  endHandle.setAttribute('aria-label', tr('trimEndAria'));
+  el('startDec').setAttribute('aria-label', tr('decStartAria'));
+  el('startInc').setAttribute('aria-label', tr('incStartAria'));
+  el('endDec').setAttribute('aria-label', tr('decEndAria'));
+  el('endInc').setAttribute('aria-label', tr('incEndAria'));
+  startInput.setAttribute('aria-label', tr('startInputAria'));
+  endInput.setAttribute('aria-label', tr('endInputAria'));
+
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key] || messages.en[key]) node.textContent = tr(key);
+  }
   const fb = el('feedback');
   if (fb) {
     const ver = typeof RELEASE === 'string' ? RELEASE : '';
     const params = new URLSearchParams({ app: 'audio-trim', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  if (state.channels.length) syncUI();
 }
+
 language.onchange = () => {
   choice = matchLanguage(language.value);
   try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
+    if (choice) localStorage.setItem(LANG_KEY, choice);
+    else localStorage.removeItem(LANG_KEY);
   } catch {}
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+    history.replaceState(null, '', url);
   }
   translate();
 };
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-translate();
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+// Resource & audio lifecycle cleanup
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopPlayback(false);
+    if (audioCtx && audioCtx.state === 'running') {
+      audioCtx.suspend().catch(() => {});
+    }
+  }
+});
+window.addEventListener('pagehide', () => {
+  stopPlayback(true);
+  if (audioCtx && audioCtx.state !== 'closed') {
+    audioCtx.close().catch(() => {});
+    audioCtx = null;
+  }
+  if (state.resizeObserver) {
+    state.resizeObserver.disconnect();
+    state.resizeObserver = null;
+  }
+});
+window.addEventListener('resize', () => {
+  state.waveBins = null;
+  drawWaveform();
+});
+if (typeof ResizeObserver === 'function') {
+  state.resizeObserver = new ResizeObserver(() => {
+    state.waveBins = null;
+    drawWaveform();
+  });
+  state.resizeObserver.observe(waveWrap);
+}
+
+// Boot
+translate();
+loadDemoAudio(false);
 </script>
 </body>
 </html>

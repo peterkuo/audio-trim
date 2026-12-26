@@ -1,8 +1,8 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
+// Protect users who have imported a private audio file from accidental reload on manual update.
 function canApplyUpdate() {
-  return count === 0;
+  return typeof hasUserAudio !== 'function' ? true : !hasUserAudio();
 }
 
 const installedMode = navigator.standalone === true ||
@@ -16,7 +16,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 
   function report(key) {
     status.dataset.text = key;
-    status.textContent = messages[document.documentElement.lang][key];
+    status.textContent = (messages[document.documentElement.lang] || messages.en)[key];
   }
 
   // On a first, uncontrolled visit the network has already supplied this page.
@@ -27,7 +27,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const hint = document.querySelector('[data-text="browserUpdates"]');
   if (installedMode && hint) {
     hint.dataset.text = 'updates';
-    hint.textContent = messages[document.documentElement.lang].updates;
+    hint.textContent = (messages[document.documentElement.lang] || messages.en).updates;
   }
   button.hidden = !installedMode;
   button.onclick = async () => {

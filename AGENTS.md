@@ -22,4 +22,8 @@
 
 ## 本專案特有需求
 
-由接手 AI 依需求填入。
+- 產品為純本機 Web Audio API 音訊波形剪輯器與鈴聲製作器（`v001 · Beta`），零上傳、零外部 CDN、離線單檔完整可用。
+- 核心 DSP 與 16-bit PCM WAV 編碼位於獨立模組 `audio-dsp.js`，同時相容瀏覽器與 Node 單元測試。
+- 分享按鈕依 R053 收進「？」說明頁頂端；底部保留低調意見與許願箱連結（`https://peterkuo.github.io/webApps/feedback/?app=audio-trim&v=v001&lang=...`），離線單檔保留且僅放行該精確前綴。
+- `version.js` 維持標準 `const RELEASE = 'v001';`，` · Beta` 僅附加在畫面顯示層（`app.js`）。
+- 若已載入使用者本機音檔（非範例），`canApplyUpdate()` 回傳 `false` 以防手動檢查更新誤重載遺失工作。
